@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажёр по математике</title>
+    <style>
+        body {
+            font-family: "Segoe UI", sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            font-size: clamp(14px, 1.5vw, 18px);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #0078d7;
+            color: white;
+            padding: 10px 20px;
+            font-size: clamp(14px, 1.2vw, 18px);
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        #datetime {
+            margin-right: 15px;
+        }
+
+        #counters {
+            display: flex;
+            gap: 15px;
+            font-weight: bold;
+            font-size: clamp(14px, 1.2vw, 16px);
+        }
+
+        main {
+            max-width: 550px;
+            margin: 30px auto;
+            background-color: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #0078d7;
+            font-size: clamp(20px, 2vw, 28px);
+        }
+
+        .example {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+            font-size: clamp(16px, 1.6vw, 20px);
+            flex-wrap: wrap;
+        }
+
+        .number {
+            font-size: 0.7em;
+            color: #555;
+            margin-right: 8px;
+            min-width: 20px;
+            text-align: right;
+        }
+
+        .example input {
+            width: 80px;
+            padding: 4px;
+            font-size: clamp(15px, 1.4vw, 18px);
+            text-align: center;
+            pointer-events: auto;
+        }
+
+        .result {
+            font-size: clamp(20px, 2vw, 26px);
+            font-weight: bold;
+        }
+
+        .correct {
+            color: green;
+        }
+
+        .incorrect {
+            color: red;
+        }
+
+        .previous {
+            margin-left: 5px;
+            font-size: clamp(14px, 1.4vw, 16px);
+            color: #888;
+            display: flex;
+            gap: 5px;
+        }
+
+        .wrong {
+            position: relative;
+            display: inline-block;
+            color: #888;
+        }
+
+        .wrong::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 0.75px;
+            background-color: rgba(136, 136, 136, 0.7);
+            transform: rotate(-25deg);
+            transform-origin: center;
+        }
+
+        #check-btn {
+            display: block;
+            width: 100%;
+            margin-top: 20px;
+            background-color: #28a745;
+            color: white;
+            font-size: clamp(14px, 1.4vw, 18px);
+            padding: clamp(8px, 1.2vw, 12px);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        #check-btn:hover {
+            background-color: #218838;
+        }
+
+        #numeric-keypad {
+            position: fixed;
+            right: 10px;
+            top: 100px;
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            grid-gap: 10px;
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+            z-index: 200;
+        }
+
+        #numeric-keypad button {
+            padding: 15px;
+            font-size: 1.2em;
+            cursor: pointer;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                width: 90%;
+                padding: 15px 20px;
+            }
+
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            #numeric-keypad {
+                position: static;
+                margin: 20px auto;
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div id="datetime"></div>
+        <div id="counters">
+            <span>Всего: <span id="total-count">0</span></span> |
+            <span>Верно: <span id="correct-count">0</span></span> |
+            <span>Неверно: <span id="incorrect-count">0</span></span>
+        </div>
+    </header>
+
+    <main>
+        <h1>Тренажёр по сложению и вычитанию</h1>
+        <div id="examples"></div>
+        <button id="check-btn">Проверить</button>
+    </main>
+
+    <!-- Виртуальная цифровая клавиатура -->
+    <div id="numeric-keypad">
+        <button data-key="1">1</button>
+        <button data-key="2">2</button>
+        <button data-key="3">3</button>
+        <button data-key="4">4</button>
+        <button data-key="5">5</button>
+        <button data-key="6">6</button>
+        <button data-key="7">7</button>
+        <button data-key="8">8</button>
+        <button data-key="9">9</button>
+        <button data-key="0">0</button>
+        <button data-key="←">←</button>
+        <button data-key="C">C</button>
+    </div>
+
+    <script>
+        const examplesContainer = document.getElementById('examples');
+        const checkBtn = document.getElementById('check-btn');
+        const datetime = document.getElementById('datetime');
+        const totalCountEl = document.getElementById('total-count');
+        const correctCountEl = document.getElementById('correct-count');
+        const incorrectCountEl = document.getElementById('incorrect-count');
+
+        let totalCount = 0;
+        let correctCount = 0;
+        let incorrectCount = 0;
+        let activeInput = null;
+
+        function updateDateTime() {
+            const now = new Date();
+            datetime.textContent = now.toLocaleString('ru-RU');
+        }
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+
+        function randomNum(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+        function createExample() {
+            let a = randomNum(0, 100);
+            let b = randomNum(0, 100);
+            let op = Math.random() < 0.5 ? '+' : '-';
+            if (op === '-' && a < b) [a, b] = [b, a];
+            if (op === '+' && a + b > 200) { while (a + b > 200) { a = randomNum(0, 100); b = randomNum(0, 100); } }
+            const example = document.createElement('div');
+            example.className = 'example';
+            example.dataset.correct = op === '+' ? (a + b) : (a - b);
+            example.dataset.previous = '[]';
+            const index = examplesContainer.children.length + 1;
+            example.innerHTML = `
+        <span class="number">${index}.</span>
+        <span class="expr">${a} ${op} ${b} = </span>
+        <input type="text" class="answer-field" readonly />
+        <span class="result"></span>
+        <span class="previous"></span>
+    `;
+            examplesContainer.appendChild(example);
+            totalCount++;
+            updateCounters();
+            addInputFieldListener(example.querySelector('.answer-field'));
+        }
+
+        function generateExamples(initial = 10) {
+            examplesContainer.innerHTML = '';
+            totalCount = 0; correctCount = 0; incorrectCount = 0;
+            for (let i = 0; i < initial; i++) createExample();
+            updateCounters();
+        }
+
+        function addInputFieldListener(input) {
+            input.addEventListener('click', () => activeInput = input);
+        }
+
+        const keypad = document.getElementById('numeric-keypad');
+        keypad.addEventListener('click', (e) => {
+            if (!activeInput) return;
+            const key = e.target.dataset.key;
+            if (!key) return;
+            if (key === 'C') { activeInput.value = ''; }
+            else if (key === '←') { activeInput.value = activeInput.value.slice(0, -1); }
+            else { activeInput.value += key; }
+        });
+
+        function updateCounters() {
+            totalCountEl.textContent = totalCount;
+            correctCountEl.textContent = correctCount;
+            incorrectCountEl.textContent = incorrectCount;
+        }
+
+        function checkAnswers() {
+            const examples = document.querySelectorAll('.example');
+            correctCount = 0;
+            incorrectCount = 0;
+            examples.forEach(ex => {
+                const correct = +ex.dataset.correct;
+                const answerField = ex.querySelector('.answer-field');
+                const resultSpan = ex.querySelector('.result');
+                const prevSpan = ex.querySelector('.previous');
+                const userAnswer = answerField.value.trim() === '' ? NaN : +answerField.value;
+                let previousAnswers = JSON.parse(ex.dataset.previous);
+
+                resultSpan.textContent = ''; prevSpan.innerHTML = '';
+
+                if (!Number.isNaN(userAnswer) && userAnswer !== correct && !previousAnswers.includes(userAnswer)) {
+                    previousAnswers.push(userAnswer);
+                    createExample();
+                }
+                ex.dataset.previous = JSON.stringify(previousAnswers);
+
+                if (userAnswer === correct) {
+                    if (previousAnswers.length > 0) resultSpan.innerHTML = `<span class="correct">✔</span> <span class="incorrect">✘</span>`;
+                    else resultSpan.innerHTML = `<span class="correct">✔</span>`;
+                } else if (!Number.isNaN(userAnswer)) { resultSpan.innerHTML = `<span class="incorrect">✘</span>`; }
+
+                prevSpan.innerHTML = previousAnswers.map(ans => `<span class="wrong">${ans}</span>`).join(' ');
+
+                incorrectCount += previousAnswers.length;
+                if (userAnswer === correct) correctCount++;
+            });
+            document.querySelectorAll('.example').forEach((ex, idx) => { ex.querySelector('.number').textContent = (idx + 1) + '.'; });
+            updateCounters();
+        }
+
+        generateExamples();
+        checkBtn.addEventListener('click', checkAnswers);
+    </script>
+</body>
+
+</html>
